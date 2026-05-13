@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta property="og:title" content="Freedom of Choice — a personal distribution model">
+<meta property="og:description" content="Interactive model. Slide the variables and see how your freedom range moves.">
+<title>Freedom of Choice</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #FAFAF7;
+    color: #1A1A1A;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px 22px 40px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 500;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #888;
+    font-style: italic;
+    margin-bottom: 28px;
+  }
+  .top-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .score-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .score-label { font-size: 13px; color: #888; }
+  .score-num { font-size: 28px; font-weight: 500; transition: color 0.25s; }
+  .score-out-of { font-size: 13px; color: #AAA; }
+  .range-line { font-size: 12px; color: #888; }
+  .range-line .val { color: #1A1A1A; font-weight: 500; }
+  .state-label {
+    font-size: 12px;
+    font-style: italic;
+    margin-bottom: 20px;
+    transition: color 0.25s;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 100px;
+    margin-bottom: 28px;
+  }
+  .range-band {
+    position: absolute;
+    top: 20px;
+    height: 64px;
+    border-radius: 5px;
+    opacity: 0.12;
+    transition: left 0.25s, width 0.25s, background 0.25s;
+  }
+  .range-edge {
+    position: absolute;
+    top: 10px;
+    width: 1px;
+    height: 84px;
+    border-left: 1px dashed;
+    opacity: 0.5;
+    transition: left 0.25s, border-color 0.25s;
+  }
+  .stack-row {
+    position: absolute;
+    top: 32px;
+    left: 0;
+    right: 0;
+    height: 36px;
+    display: flex;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+  }
+  .stack-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    transition: width 0.25s;
+  }
+  .mu-marker {
+    position: absolute;
+    top: 24px;
+    width: 3px;
+    height: 52px;
+    border-radius: 2px;
+    transition: left 0.25s, background 0.25s;
+  }
+  .axis-ticks {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #AAA;
+  }
+  .sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .slider-label {
+    font-size: 13px;
+    width: 140px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .slider-label .vname { color: #1A1A1A; }
+  .slider-label .vweight {
+    font-size: 11px;
+    color: #888;
+    font-variant-numeric: tabular-nums;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: #D3D1C7;
+    border-radius: 2px;
+    outline: none;
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1A1A1A;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .slider-row input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1A1A1A;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .slider-value {
+    font-size: 12px;
+    font-weight: 500;
+    width: 28px;
+    text-align: right;
+  }
+  @media (max-width: 480px) {
+    .container { padding: 20px 16px 32px; }
+    h1 { font-size: 22px; }
+    .slider-label { width: 120px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Freedom of Choice</h1>
+  <p class="subtitle">a personal distribution model</p>
+
+  <div class="top-row">
+    <div class="score-line">
+      <span class="score-label">freedom score</span>
+      <span class="score-num" id="score-num">–</span>
+      <span class="score-out-of">/ 100</span>
+    </div>
+    <div class="range-line">theoretical CI: <span class="val" id="range-num">–</span></div>
+  </div>
+  <div class="state-label" id="state-label">–</div>
+
+  <div class="chart-wrap">
+    <div class="range-band" id="range-band"></div>
+    <div class="range-edge" id="range-lo"></div>
+    <div class="range-edge" id="range-hi"></div>
+    <div class="stack-row" id="stack-row"></div>
+    <div class="mu-marker" id="mu-marker"></div>
+    <div class="axis-ticks">
+      <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+    </div>
+  </div>
+
+  <div class="sliders" id="sliders"></div>
+</div>
+
+<script>
+// Each slider's range = that variable's max contribution to the score.
+// Weights come from World Happiness Report 2020 + Inglehart 2008 (WVS).
+// Default values centered at half-max (except age, which uses real age 18-85).
+// Sorted by weight descending.
+const vars = [
+  { key:'environment', label:'environment',     weight:30, val:15, color:'#D4537E', min:0,  max:30 },
+  { key:'agency',      label:'sense of agency', weight:25, val:12, color:'#534AB7', min:0,  max:25 },
+  { key:'finance',     label:'finance',         weight:20, val:10, color:'#BA7517', min:0,  max:20 },
+  { key:'health',      label:'health',          weight:12, val:7,  color:'#D85A30', min:0,  max:12 },
+  { key:'knowledge',   label:'knowledge',       weight:8,  val:4,  color:'#1D9E75', min:0,  max:8  },
+  { key:'age',         label:'age',             weight:5,  val:27, color:'#888780', min:18, max:85 },
+];
+
+// Age maps a real age (18-85) onto its contribution multiplier (0-1)
+// via a smooth Gaussian bell curve: peak in early-mid adulthood, tapering both ways.
+function ageFactor(a){
+  const peak = 35;       // age of maximum contribution
+  const width = 22;      // controls bell width (larger = flatter)
+  return Math.exp(-Math.pow((a - peak) / width, 2));
+}
+// Returns this variable's contribution to the score, in points.
+function contribution(v){
+  if(v.key==='age') return ageFactor(v.val) * v.weight;
+  return v.val;  // slider value IS the contribution for the other vars
+}
+
+const slContainer = document.getElementById('sliders');
+vars.forEach(v=>{
+  const wrap = document.createElement('div');
+  wrap.className = 'slider-row';
+  wrap.innerHTML = `
+    <span class="color-dot" style="background:${v.color};"></span>
+    <span class="slider-label">
+      <span class="vname">${v.label}</span>
+      <span class="vweight">${v.weight}%</span>
+    </span>
+    <input type="range" min="${v.min}" max="${v.max}" step="1" value="${v.val}" id="sl-${v.key}">
+    <span class="slider-value" id="lbl-${v.key}">${v.val}</span>
+  `;
+  slContainer.appendChild(wrap);
+  wrap.querySelector('input').addEventListener('input', e=>{
+    v.val = +e.target.value;
+    document.getElementById('lbl-'+v.key).textContent = v.val;
+    render();
+  });
+});
+
+const stackRow = document.getElementById('stack-row');
+
+function render(){
+  const score = vars.reduce((s,v) => s + contribution(v), 0);
+
+  // Theoretical confidence interval based on residual error.
+  // Life satisfaction regression models in published literature (Lachmann et al.,
+  // Helliwell et al.) explain R² ≈ 0.45 of variance.
+  // SE_residual = score_sd × sqrt(1 - R²). Assuming score_sd ≈ 22 across population.
+  // The interval narrows near the extremes (regression funnel) — uncertainty is
+  // highest in the middle of the scale, where small input changes flip the bucket.
+  const R2 = 0.45;
+  const score_sd = 22;
+  const SE_residual = score_sd * Math.sqrt(1 - R2);  // ≈ 16.3
+  const center_dist = 1 - Math.abs(score - 50) / 50;
+  const SE = SE_residual * (0.6 + 0.4 * center_dist);
+  const ci_lo = Math.max(0, score - 1.96 * SE);
+  const ci_hi = Math.min(100, score + 1.96 * SE);
+
+  const hue = score<35?'#A32D2D':score<55?'#BA7517':score<75?'#1D9E75':'#0F6E56';
+  const state = score<35?'learned helplessness':score<55?'autopilot':score<75?'conscious choice':'high autonomy';
+
+  document.getElementById('score-num').textContent = Math.round(score);
+  document.getElementById('score-num').style.color = hue;
+  document.getElementById('range-num').textContent = Math.round(ci_lo)+' – '+Math.round(ci_hi);
+  const stateEl = document.getElementById('state-label');
+  stateEl.textContent = state;
+  stateEl.style.color = hue;
+
+  const band = document.getElementById('range-band');
+  band.style.left = ci_lo+'%';
+  band.style.width = (ci_hi-ci_lo)+'%';
+  band.style.background = hue;
+
+  const loEl = document.getElementById('range-lo');
+  loEl.style.left = ci_lo+'%';
+  loEl.style.borderLeftColor = hue;
+  const hiEl = document.getElementById('range-hi');
+  hiEl.style.left = ci_hi+'%';
+  hiEl.style.borderLeftColor = hue;
+
+  const mu = document.getElementById('mu-marker');
+  mu.style.left = 'calc('+score+'% - 1.5px)';
+  mu.style.background = hue;
+
+  stackRow.innerHTML = '';
+  vars.forEach(v=>{
+    const contrib = contribution(v);
+    if(contrib < 0.1) return;
+    const seg = document.createElement('div');
+    seg.className = 'stack-seg';
+    seg.style.width = contrib+'%';
+    seg.style.background = v.color;
+    if(contrib > 4) seg.textContent = contrib.toFixed(1);
+    stackRow.appendChild(seg);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
